@@ -1,0 +1,13 @@
+## Interface: 16001
+## Title: PortalDesk
+## Notes: One-key mage portal selling: invites, destination parsing, payment check, portal, ledger.
+## Author: mxe
+## Version: 1.25.2
+## SavedVariables: PortalDeskDB
+
+Destinations.lua
+Match.lua
+Logic.lua
+Core.lua
+UI.lua
+Options.lua

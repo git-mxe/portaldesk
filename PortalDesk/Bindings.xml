@@ -1,0 +1,4 @@
+<Bindings>
+  <Binding name="CLICK PortalDeskActionButton:LeftButton" header="PORTALDESK" category="ADDONS"/>
+  <Binding name="CLICK PortalDeskAdButton:LeftButton" category="ADDONS"/>
+</Bindings>

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PortalDesk demo</title>
+<meta name="claude:search" content="An animated concept demo of PortalDesk, a World of Warcraft addon window for selling mage portals. It plays a scripted sale on a loop: customers whisper, get invited, trade, pay and take a portal, with colour-coded labels, a violet Cast button, chat lines and a caption for each step.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#111216;--card:#1a1b20;--raised:#26272d;--edge:#383a41;--ink:#f2f3f5;--mute:#9a9ea8;
+--green:#40d46b;--amber:#f5b842;--orange:#ff8050;--red:#ed5c5c;--blue:#66a1fa;--violet:#ad85fa;--grey:#949aa6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:#1e1633;color:var(--ink);font:13px/1.4 Inter,system-ui,sans-serif;display:grid;justify-content:center;align-content:start;padding:24px}
+.stage{display:grid;grid-template-columns:360px 300px;gap:28px;align-items:start}
+@media(max-width:700px){.stage{grid-template-columns:minmax(0,360px)}}
+.tag{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;align-items:baseline;color:#cfc6e6}
+.tag b{font-size:22px;color:#fff;font-weight:700}
+.tag span{font-size:12px;opacity:.75}
+.win{width:360px;background:rgba(17,18,22,.95);border:1px solid #000;box-shadow:0 20px 60px rgba(0,0,0,.5);transition:height .35s}
+.top{display:flex;align-items:center;gap:6px;padding:9px 9px 0}
+.title{font-weight:700;font-size:14px;margin-right:2px}
+.chip{height:20px;border:1px solid var(--edge);background:var(--raised);display:flex;align-items:center;justify-content:center;padding:0 7px;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{width:7px;height:7px;margin-right:5px;flex:none}
+.grow{flex:1}
+.sq{width:20px;padding:0;color:var(--grey)}
+.tone{--t:var(--grey);background:color-mix(in srgb,var(--t) 20%,var(--bg));border-color:color-mix(in srgb,var(--t) 60%,var(--bg));color:var(--t)}
+.main{margin:8px 9px 0;height:34px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13.5px;border:1px solid var(--edge);background:var(--raised);color:rgba(255,255,255,.6);transition:background .25s,border-color .25s}
+.main.on{--t:var(--grey);background:color-mix(in srgb,var(--t) 42%,var(--bg));border-color:var(--t);color:#fff}
+.list{background:var(--card);margin-top:10px;padding:0 9px 6px}
+.head{height:24px;display:flex;align-items:center;color:var(--mute);font-size:11px;font-weight:600;letter-spacing:.04em}
+.head i{font-style:normal;color:#fff;margin-left:8px}
+.row{height:31px;display:flex;align-items:center;gap:8px;animation:in .3s ease}
+@keyframes in{from{opacity:0;transform:translateY(-4px)}}
+.portal{width:178px;height:25px;color:#fff;font-weight:500;justify-content:flex-start;gap:6px;padding:0 4px}
+.portal.wait{background:var(--raised);border-color:var(--edge);color:rgba(255,255,255,.7)}
+.portal.cast{background:color-mix(in srgb,var(--violet) 60%,var(--bg));border-color:var(--violet);color:#fff}
+.portal.up{background:color-mix(in srgb,var(--violet) 12%,var(--bg));border-color:color-mix(in srgb,var(--violet) 60%,var(--bg));color:#fff}
+.portal .tm{margin-left:auto;color:var(--violet);font-weight:600}
+.ico{width:17px;height:17px;flex:none;background:linear-gradient(135deg,#6b4bd8,#2a1d6e 60%,#c9b6ff);border:1px solid #000}
+.main .ico{width:22px;height:22px;margin-right:8px}
+.sum{flex:1;text-align:right;font-size:11.5px}
+.pill{width:84px;margin-left:9px;font-size:10.5px;font-weight:600}
+.name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn{width:96px;height:22px;color:#fff;font-size:11px}
+.btn.trade{background:color-mix(in srgb,var(--green) 80%,var(--bg));border-color:#8cffa6;color:#fff;font-weight:600}
+.btn.far{background:var(--raised);color:rgba(255,255,255,.5)}
+.btn.paid{background:var(--bg);border-color:color-mix(in srgb,var(--green) 50%,var(--bg));color:var(--green)}
+.btn.inv{--t:var(--blue)}
+.x{width:22px;height:22px;color:var(--red)}
+.empty{color:var(--mute);padding:6px 0 10px}
+.ledger{display:grid;grid-template-columns:1fr 1fr;padding:9px 9px 10px;gap:4px 6px;align-items:center}
+.ledger .stock{grid-column:1/-1}
+.lbtn{height:22px;color:#fff}
+.cap{color:var(--mute);font-size:11px}
+.earned{color:var(--green);font-size:20px;font-weight:700;text-align:right}
+.stock b{font-weight:600}
+.chat{background:#150f24;padding:10px 12px;min-height:250px;font-size:13px;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;text-shadow:0 1px 1px #000}
+.chat p{margin:0;animation:in .3s ease}
+.yell{color:#ff4646}.whisper{color:#ff80ff}.party{color:#9fb8ff}.sys{color:#ffd200}.say{color:#ffc0a0}
+.caption{grid-column:1/-1;min-height:74px;display:flex;align-items:center;font-size:17px;font-weight:500;color:#fff;background:#150f24;padding:12px 16px;border-left:3px solid var(--violet)}
+.ring{position:fixed;pointer-events:none;border:2px solid #fff;border-radius:50%;width:34px;height:34px;margin:-17px 0 0 -17px;opacity:0}
+.ring.go{animation:ring .7s ease-out}
+@keyframes ring{0%{opacity:1;transform:scale(.4)}100%{opacity:0;transform:scale(1.6)}}
+.step{grid-column:1/-1;display:flex;gap:6px}
+.step span{flex:1;height:3px;background:rgba(255,255,255,.15)}
+.step span.on{background:var(--violet)}
+html.cap *{animation:none!important;transition:none!important}
+html.cap .ring.hold{opacity:1}
+@media(prefers-reduced-motion:reduce){.row,.chat p,.ring.go{animation:none}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="tag"><b>PortalDesk</b><span>Concept demo · scripted, not game footage</span></div>
+  <div class="win" id="win"></div>
+  <div class="chat" id="chat"></div>
+  <div class="caption" id="cap"></div>
+  <div class="step" id="step"></div>
+</div>
+<div class="ring" id="ring"></div>
+<script>
+{
+const T = {green:'--green',amber:'--amber',orange:'--orange',red:'--red',blue:'--blue',violet:'--violet',grey:'--grey'};
+const tv = t => `--t:var(${T[t]})`;
+const STATES = {invited:['INVITED','blue'],joined:['UNPAID','amber'],paid:['PAID','green'],ported:['PAID','green']};
+const KIND = {open:'green',accept:'green',cast:'violet',kick:'red'};
+const DEST = {uc:'Undercity',tb:'Thunder Bluff'};
+
+let s;
+const fresh = () => ({enabled:false,ad:'Advertise',adDue:false,cust:[],up:{},earned:0,sold:0,cast:0,runes:41,compact:false,
+  action:{kind:'open',text:'Open shop'},chat:[],cap:''});
+
+const money = c => c >= 10000 ? (c/10000)+'g' : c >= 100 ? (c/100)+'s' : c+'c';
+const say = (cls, t) => { s.chat.push([cls,t]); if (s.chat.length > 9) s.chat.shift(); };
+const cust = n => s.cust.find(c => c.name === n);
+const isPaid = c => c.status === 'paid' || c.status === 'ported';
+
+function jobs() {
+  const by = {};
+  for (const c of s.cust) (by[c.dest] ||= []).push(c);
+  return Object.entries(by).map(([d, cs]) => ({d, cs, paid: cs.filter(isPaid).length, ready: cs.filter(c => c.status === 'paid').length}))
+    .sort((a, b) => (b.ready > 0) - (a.ready > 0));
+}
+
+function button(c) {
+  if (c.status === 'invited') return `<span class="chip tone btn inv">Invite</span>`;
+  if (isPaid(c)) return `<span class="chip btn paid">Paid</span>`;
+  return c.far ? `<span class="chip btn far">Too far to trade</span>` : `<span class="chip btn trade" data-k="trade-${c.name}">Trade</span>`;
+}
+
+function render() {
+  const a = s.action, kt = KIND[a.kind];
+  let h = `<div class="top"><span class="title">PortalDesk</span>
+    <span class="chip tone" style="${tv(s.enabled?'green':'grey')}"><span class="dot" style="background:var(${T[s.enabled?'green':'grey']})"></span>${s.enabled?'Open':'Paused'}</span>
+    <span class="chip grow ${s.adDue?'tone':''}" ${s.adDue?`style="${tv('orange')};color:#fff"`:''} data-k="ad">${s.ad}</span>
+    ${s.enabled?`<span class="chip tone" style="${tv('amber')}" data-k="pause">Pause</span>`:''}
+    <span class="chip sq" data-k="collapse">${s.compact?'+':'-'}</span><span class="chip sq">x</span></div>
+    <div class="main ${kt?'on':''}" style="${kt?tv(kt):''}" data-k="main">${a.kind==='cast'?'<span class="ico"></span>':''}${a.text}</div>`;
+  if (!s.compact) {
+    h += `<div class="list"><div class="head">CUSTOMERS${s.cust.length?`<i>${s.cust.length}</i>`:''}</div>`;
+    const js = jobs();
+    if (!js.length) h += `<div class="empty">No customers yet. Watching whispers and city chat.</div>`;
+    for (const j of js) {
+      const up = s.up[j.d], cast = j.ready > 0 && !up;
+      const st = j.paid === 0 ? 'grey' : j.paid < j.cs.length ? 'amber' : 'green';
+      h += `<div class="row"><span class="chip portal ${cast?'cast':up?'up':'wait'}" data-k="portal-${j.d}"><span class="ico"></span>${cast?'Cast':'Portal'}: ${DEST[j.d]}${up?`<span class="tm">${up}s</span>`:''}</span>
+        <span class="sum" style="color:var(${T[st]})">${j.paid} of ${j.cs.length} paid</span></div>`;
+      for (const c of j.cs) {
+        const [label, tone] = STATES[c.status];
+        h += `<div class="row"><span class="chip tone pill" style="${tv(tone)}">${label}</span><span class="name">${c.name}</span>
+          <span class="chip x">x</span>${button(c)}</div>`;
+      }
+    }
+    h += `</div><div class="ledger"><span class="cap">EARNED SINCE 21:45</span><span class="earned">${money(s.earned)}</span>
+      <span class="stock"><b>${s.sold}</b> sold &nbsp; <b>${s.cast}</b> cast &nbsp; <b>${s.runes}</b> runes in bags</span>
+      <span class="chip lbtn">Open ledger</span><span class="chip lbtn">Reset session</span></div>`;
+  }
+  document.getElementById('win').innerHTML = h;
+  document.getElementById('chat').innerHTML = s.chat.map(([c, t]) => `<p class="${c}">${t}</p>`).join('');
+  document.getElementById('cap').textContent = s.cap;
+  document.getElementById('step').innerHTML = STEPS.map((_, i) => `<span class="${i <= at ? 'on' : ''}"></span>`).join('');
+}
+
+function tap(k) {
+  const el = k && document.querySelector(`[data-k="${k}"]`), ring = document.getElementById('ring');
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  ring.style.left = (r.left + r.width / 2) + 'px'; ring.style.top = (r.top + r.height / 2) + 'px';
+  if (CAPTURE) { ring.classList.add('hold'); return; }
+  ring.classList.remove('go'); void ring.offsetWidth; ring.classList.add('go');
+}
+
+const STEPS = [
+  [2600, null, () => { s = fresh(); s.cap = 'The shop is paused. The badge shows the state, and the big button says what to do next.'; }],
+  [2600, 'main', () => { s.enabled = true; s.ad = 'Advert in 60s';
+    s.action = {kind:'idle', text:'Waiting for customers'};
+    say('yell', '[You] yells: WTS mage portals 50s: Org, UC, TB, Silvermoon. Whisper me your city for an invite!');
+    s.cap = 'One press opens the shop and sends your advert to /yell and Trade chat.'; }],
+  [3000, null, () => { say('whisper', '[Zugzug] whispers: port to uc pls');
+    s.cust.push({name:'Zugzug', dest:'uc', status:'invited'});
+    say('whisper', 'To [Zugzug]: Portal to Undercity, 50s. Invite sent.');
+    s.cap = 'A whisper asking for a portal is spotted. They are invited and told the price.'; }],
+  [3000, null, () => { cust('Zugzug').status = 'joined'; say('sys', 'Zugzug joins the party.');
+    say('say', '[2. Trade] [Mirelle]: anyone port to tb?');
+    s.cust.push({name:'Mirelle', dest:'tb', status:'invited'});
+    s.cap = 'City chat counts too. Each city gets its own box, grey until someone pays.'; }],
+  [2600, 'trade-Zugzug', () => { s.action = {kind:'accept', text:'Accept 50s from Zugzug'};
+    s.cap = 'Zugzug is close, so Trade is bright green. Once they put in the gold, the big button accepts it.'; }],
+  [3000, 'main', () => { cust('Zugzug').status = 'paid'; s.earned += 5000; s.sold++;
+    say('sys', 'Trade complete. Received 50s from Zugzug.');
+    s.action = {kind:'cast', text:'Portal: Undercity'};
+    s.cap = 'Paid. Their button becomes a Paid marker, and Undercity turns solid violet: time to cast.'; }],
+  [3000, 'main', () => { cust('Zugzug').status = 'ported'; s.up.uc = 58; s.cast++; s.runes--;
+    say('party', '[Party] [You]: Portal to Undercity is up.');
+    s.action = {kind:'idle', text:'Waiting: Mirelle (50s)'};
+    s.cap = 'One press casts it. The box counts down how long the portal stays up.'; }],
+  [2800, null, () => { s.cust = s.cust.filter(c => c.name !== 'Zugzug');
+    cust('Mirelle').status = 'joined'; cust('Mirelle').far = true; say('sys', 'Mirelle joins the party.');
+    s.cap = 'Zugzug went through and drops off the list. Mirelle joined but is too far away to trade yet.'; }],
+  [2600, null, () => { cust('Mirelle').far = false;
+    s.cap = 'She walks up, and her button turns into a green Trade.'; }],
+  [2600, 'collapse', () => { s.compact = true;
+    s.cap = 'In a rush? Shrink the window down to just the action button.'; }],
+  [2400, 'collapse', () => { s.compact = false; s.cap = 'Click + to bring the list back.'; }],
+  [2800, null, () => { s.ad = 'Advertise now'; s.adDue = true;
+    s.cap = 'When the next advert is due, the button turns orange. Your next click sends it.'; }],
+  [3000, 'pause', () => { s.enabled = false; s.ad = 'Advertise'; s.adDue = false; s.action = {kind:'open', text:'Open shop'};
+    s.cap = 'Pause stops invites and adverts. Open shop starts them again.'; }],
+];
+
+let at = 0;
+const CAPTURE = location.hash === '#capture';
+if (CAPTURE) document.documentElement.classList.add('cap');
+window.demoSteps = STEPS.length;
+window.demoStep = i => {
+  at = i;
+  const [ms, click, fn] = STEPS[i];
+  tap(click);
+  fn(); render();
+  return {ms, click: !!click};
+};
+window.demoUnring = () => document.getElementById('ring').classList.remove('hold');
+function play() {
+  const [ms, click, fn] = STEPS[at];
+  tap(click);
+  fn(); render();
+  setTimeout(() => { at = (at + 1) % STEPS.length; play(); }, ms);
+}
+s = fresh();
+if (!CAPTURE) play();
+}
+</script>
+</body>
+</html>
