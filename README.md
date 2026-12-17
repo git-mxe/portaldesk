@@ -1,5 +1,7 @@
 # PortalDesk
 
+[![Tests](https://github.com/git-mxe/portaldesk/actions/workflows/tests.yml/badge.svg)](https://github.com/git-mxe/portaldesk/actions/workflows/tests.yml)
+
 A World of Warcraft addon for mages who sell portals. It watches chat for people asking for a portal, invites them, finds out where they're going, checks they've paid, and takes them out of your group once they've gone through. You accept trades and click portals.
 
 Built for **WoW Forever**. It works for both factions and only offers portals you know.
