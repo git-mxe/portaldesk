@@ -1,8 +1,8 @@
-<img src="art/logo.svg" alt="PortalDesk logo" width="128" align="right">
+<p align="center"><img src="art/logo.svg" alt="PortalDesk logo" width="128"></p>
 
-# PortalDesk
+<h1 align="center">PortalDesk</h1>
 
-[![Tests](https://github.com/git-mxe/portaldesk/actions/workflows/tests.yml/badge.svg)](https://github.com/git-mxe/portaldesk/actions/workflows/tests.yml)
+<p align="center"><a href="https://github.com/git-mxe/portaldesk/actions/workflows/tests.yml"><img src="https://github.com/git-mxe/portaldesk/actions/workflows/tests.yml/badge.svg" alt="Tests"></a></p>
 
 A World of Warcraft addon for mages who sell portals. It watches chat for people asking for a portal, invites them, finds out where they're going, checks they've paid, and takes them out of your group once they've gone through. You accept trades and click portals.
 
