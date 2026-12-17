@@ -1,3 +1,5 @@
+<img src="art/logo.svg" alt="PortalDesk logo" width="128" align="right">
+
 # PortalDesk
 
 [![Tests](https://github.com/git-mxe/portaldesk/actions/workflows/tests.yml/badge.svg)](https://github.com/git-mxe/portaldesk/actions/workflows/tests.yml)
