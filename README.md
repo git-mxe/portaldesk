@@ -56,6 +56,12 @@ lua ../tests/run.lua
 
 It prints any check that fails, then a count such as `541 passed, 0 failed`.
 
+## Support
+
+PortalDesk is free. If it earns you some gold and you'd like to say thanks:
+
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/gitmxe)
+
 ## Contributing
 
 Bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
