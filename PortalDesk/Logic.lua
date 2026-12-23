@@ -30,7 +30,7 @@ function ns.Expire(customers, now, price)
   for i = #customers, 1, -1 do
     local c = customers[i]
     local age = now - c.t
-    if c.status == "queued" and age >= ns.QUEUE_TIMEOUT
+    if (c.status == "queued" or c.status == "asked") and age >= ns.QUEUE_TIMEOUT
       or c.status == "invited" and age >= ns.INVITE_TIMEOUT then
       table.remove(customers, i)
       dropped[#dropped + 1] = c
@@ -114,7 +114,7 @@ function ns.PortalJobs(customers, price)
   local jobs, byDest = {}, {}
   for i, c in ipairs(customers) do
     -- done customers are gone or going; they wait only for the group removal, off the board
-    if c.status ~= "queued" and c.status ~= "done" then
+    if c.status ~= "queued" and c.status ~= "asked" and c.status ~= "done" then
       local k = c.dest or false
       local j = byDest[k]
       if not j then

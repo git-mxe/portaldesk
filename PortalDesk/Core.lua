@@ -26,7 +26,8 @@ local switchToClicks
 local LOW_RUNES = 5
 local KICK_RETRY = 3
 local kickNeedsClick = false
-local AD_MAX = 255
+local TAG = "[PortalDesk] "
+local AD_MAX = 255 - #TAG
 
 local function print(msg)
   DEFAULT_CHAT_FRAME:AddMessage("|cff8ab4f8PortalDesk|r " .. msg)
@@ -100,8 +101,10 @@ local function destList()
   return table.concat(names, ", ")
 end
 
-local function party(msg) if IsInGroup() then Send(msg, "PARTY") end end
-local function whisper(c, msg) Send(msg, "WHISPER", nil, c.full) end
+-- everything PortalDesk says carries its name
+local function say(msg, chan, target) Send((TAG .. msg):sub(1, 255), chan, nil, target) end
+local function party(msg) if IsInGroup() then say(msg, "PARTY") end end
+local function whisper(c, msg) say(msg, "WHISPER", c.full) end
 
 local function note(msg)
   local log = db.log
@@ -310,7 +313,7 @@ local function onPortalCast(d)
   openPortals[d.key] = now
   note("Cast portal to " .. d.label)
   credit("ports", 1)
-  party("Portal to " .. d.label .. " is up.")
+  party("Portal to " .. d.label .. " is up. Thanks for your business!")
   local before = runesBefore
   runesBefore = nil
   if before then
@@ -407,7 +410,8 @@ end
 local function expire()
   for _, c in ipairs(ns.Expire(customers, time(), db.price)) do
     if c.status == "invited" then print(c.name .. " didn't accept the invite.") end
-    jot(c, "gone", c.status == "invited" and "didn't accept the invite" or "waited too long")
+    jot(c, "gone", c.status == "invited" and "didn't accept the invite"
+      or c.status == "asked" and "never said where to" or "waited too long")
   end
 end
 
@@ -577,14 +581,35 @@ local function hereCity()
   return d and d.key
 end
 
+-- portals worth offering: every one you know but the city you're standing in
+local function forSale()
+  local here, names = hereCity(), {}
+  for _, d in ipairs(available) do
+    if d.key ~= here then names[#names + 1] = d.short end
+  end
+  return table.concat(names, ", ")
+end
+
+-- a whisper that only says "inv" is someone who wants a portal but hasn't said where
 local function onWhisper(msg, sender, guid)
   local c = findCustomer({ guid = guid, key = keyOf(sender) })
   if c and ns.InGroup(c) then return setDestination(c, msg) end
-  local ok, dest = ns.IsPortalRequest(msg, available, true, hereCity())
-  if not ok then return end
+  local order = ns.ReadOrder(msg, available, true, hereCity())
+  if not order then return end
+  if order.ask then
+    if c then return end
+    c = addCustomer(sender, "asked", msg, guid)
+    if c then whisper(c, "Where to? I do " .. forSale() .. ", " .. money(db.price) .. ". Whisper me the city.") end
+    return
+  end
   local fresh
   c, fresh = addCustomer(sender, "queued", msg, guid)
   if not c then return end
+  if c.status == "asked" then
+    c.status, c.t, fresh = "queued", time(), true
+    c.ask = c.ask .. " / " .. msg
+  end
+  local dest = order.dest
   if dest then c.dest = dest.key; jot(c, "dest", dest.label) end
   autoInvite()
   if fresh and c.status == "queued" then
@@ -919,12 +944,7 @@ end)
 
 function ns.AdText()
   if db.adText then return db.adText end
-  local here, names = hereCity(), {}
-  for _, d in ipairs(available) do
-    if d.key ~= here then names[#names + 1] = d.short end
-  end
-  local text = "WTS mage portals " .. money(db.price) .. ": " .. table.concat(names, ", ")
-    .. ". Whisper me your city for an invite!"
+  local text = "WTS mage portals " .. money(db.price) .. ": " .. forSale() .. ". Whisper me your city for an invite!"
   return text:sub(1, AD_MAX)
 end
 
@@ -1010,13 +1030,13 @@ function ns.Advertise(byTimer)
   lastAd = time()
   pendingEcho = { t = lastAd, byTimer = byTimer }
   local text = ns.AdText()
-  Send(text, "YELL")
+  say(text, "YELL")
   note(byTimer and "Advertised (timer)" or "Advertised")
   -- channel messages need a click, like yells; less often than yells so Trade isn't spammed
   local ch = not byTimer and db.adTrade ~= false and tradeChannel()
   if ch and time() - lastTrade >= db.tradeEvery then
     lastTrade, pendingTrade = time(), time()
-    Send(text, "CHANNEL", nil, ch)
+    say(text, "CHANNEL", ch)
     note("Advertised in Trade")
   end
   ns.Refresh()

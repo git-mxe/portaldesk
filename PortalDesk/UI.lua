@@ -73,15 +73,16 @@ end
 function ns.RowState(c) return stateOf(c)[1] end
 
 local function buildLines(customers)
-  local lines, queued = {}, 0
+  local lines, queued, asked = {}, 0, 0
   for _, job in ipairs(ns.PortalJobs(customers, ns.db and ns.db.price)) do
     lines[#lines + 1] = { kind = "header", job = job }
     for _, c in ipairs(job.customers) do lines[#lines + 1] = { kind = "customer", c = c } end
   end
   for _, c in ipairs(customers) do
     if c.status == "queued" then queued = queued + 1 end
+    if c.status == "asked" then asked = asked + 1 end
   end
-  if queued > 0 then lines[#lines + 1] = { kind = "queued", n = queued } end
+  if queued + asked > 0 then lines[#lines + 1] = { kind = "queued", n = queued, asked = asked } end
   for i = #lines, ROWS + 1, -1 do lines[i] = nil end
   return lines
 end
@@ -716,7 +717,12 @@ local function setLine(r, line)
   local h = r.hover
   h:SetShown(c ~= nil or kind == "queued")
   h.tip = c and c.dest and c.ask or nil
-  h.name:SetText(c and c.name or kind == "queued" and ("|cff9d9d9d" .. line.n .. " waiting in line|r") or "")
+  local waiting = kind == "queued" and {} or nil
+  if waiting and line.n > 0 then waiting[#waiting + 1] = line.n .. " waiting in line" end
+  if waiting and line.asked > 0 then waiting[#waiting + 1] = line.asked .. " asked where to" end
+  h.tip = h.tip or waiting and line.asked > 0
+    and "Whispered you without saying where to. PortalDesk asked them; they're invited once they answer." or nil
+  h.name:SetText(c and c.name or waiting and ("|cff9d9d9d" .. table.concat(waiting, ", ") .. "|r") or "")
   h.ask:SetText(c and not c.dest and c.ask and ('"' .. c.ask .. '"') or "")
   local up = h.ask:GetText() ~= "" and LINE / 2 or 0
   h.name:ClearAllPoints()
@@ -770,7 +776,7 @@ function ns.Refresh()
   for i, r in ipairs(rows) do setLine(r, lines[i]) end
   local queued = 0
   for _, c in ipairs(db.customers) do
-    if c.status == "queued" then queued = queued + 1 end
+    if c.status == "queued" or c.status == "asked" then queued = queued + 1 end
   end
 
   local inGroup = #db.customers - queued

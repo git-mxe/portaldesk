@@ -75,11 +75,15 @@ The first button says what to do with that customer:
 
 Anyone who pays while that city's portal is still up (8 seconds or more left) is told it's up and sent through it, with no recast. A customer still standing there when it closes gets one free recast.
 
-A normal sale sends two messages: the invite whisper with the destination and price, and "Portal to X is up".
+A normal sale sends two messages: the invite whisper with the destination and price, and "Portal to X is up. Thanks for your business!". Every message PortalDesk sends starts with "[PortalDesk]".
+
+### A whisper that only says "inv"
+
+Someone who whispers just "inv", "invite" or "can I get an inv" wants a portal but hasn't said where. PortalDesk whispers back with your cities and price and asks where to. When they answer with a city, they're invited like anyone else. The list shows how many people were asked. Anyone who doesn't answer within 5 minutes is dropped. A bare "inv" in public chat is ignored, and so is "inv for water" or "inv to guild".
 
 ### Who isn't treated as a customer
 
-- People asking for water, food, tables, summons, buffs or dungeon groups, and a bare "inv".
+- People asking for water, food, tables, summons, buffs or dungeon groups.
 - Other mages advertising: anyone linking a portal spell, or listing three or more cities.
 - Anyone not in your city. "wtb port uc > og" while you're in Orgrimmar means they're in Undercity. Asking for a portal to the city you're in means they're elsewhere.
 - Anyone on your blacklist.

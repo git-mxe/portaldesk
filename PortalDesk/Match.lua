@@ -219,4 +219,15 @@ function ns.IsPortalRequest(msg, available, whispered, here)
   return false
 end
 
+local INVITE = set("inv invite invit invi invy inviet ivn")
+
+-- { portal = true, dest } for a portal request, { ask = true } for a whisper that only says "inv", or nil
+function ns.ReadOrder(msg, available, whispered, here)
+  local ok, dest = ns.IsPortalRequest(msg, available, whispered, here)
+  if ok then return { portal = true, dest = dest } end
+  if not whispered or msg:find("|Hspell:") then return end
+  local words = tokens(msg)
+  if hasAny(words, INVITE) and not hasAny(words, SELL) and not has("ignore", words) then return { ask = true } end
+end
+
 ns._distance = distance

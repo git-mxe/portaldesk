@@ -14,7 +14,7 @@ Built for **WoW Forever**. It works for both factions and only offers portals yo
 
 ## What it does
 
-- **Finds customers** in whispers, /say, /yell and city channels like Trade. Typos and short names work ("orgrimar", "tb", "uc"). Requests for water, summons, buffs and dungeon groups, and other mages' adverts, are ignored.
+- **Finds customers** in whispers, /say, /yell and city channels like Trade. Typos and short names work ("orgrimar", "tb", "uc"). Someone who whispers just "inv" is asked where to. Requests for water, summons, buffs and dungeon groups, and other mages' adverts, are ignored.
 - **Handles the group.** It invites people, queues them when your party is full, asks where they're going, and removes them once they've gone through.
 - **Checks payment.** It counts the gold you actually received. The accept button only lights up when someone has offered the full price.
 - **Tells you what to do next** with one button, or one key: accept this trade, cast this portal, remove this person.

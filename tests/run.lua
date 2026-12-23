@@ -271,8 +271,11 @@ do
   W.fire("CHAT_MSG_CHANNEL", "WTB mage water", "Sue")
   W.fire("CHAT_MSG_CHANNEL", "LFM mage for dungeon", "Lee")
   eq(#W.invites, 0, "water buyers, bare inv and group finders are not invited")
-  eq(#PortalDeskDB.customers, 0, "and not tracked")
-  check(not W.said("WHISPER", "."), "and not messaged")
+  eq(#PortalDeskDB.customers, 1, "only the bare inv is tracked, as someone to ask")
+  eq(customer("Ed").status, "asked", "and they're asked where to, not invited")
+  local to = {}
+  for _, l in ipairs(W.log) do if l[1] == "WHISPER" then to[#to + 1] = l[3] end end
+  eq(table.concat(to, ","), "Ed", "only the bare inv is messaged")
 
   W.tradeNpc = "Walkup"
   W.fire("TRADE_SHOW")
@@ -616,7 +619,7 @@ do
   W.ns.Advertise()
   local yell
   for _, l in ipairs(W.log) do if l[1] == "YELL" then yell = l[2] end end
-  check(yell and yell:find("^WTS mage portals 50s: UC, TB, Dal") ~= nil, "advert yells your portals and price: " .. tostring(yell))
+  check(yell and yell:find("^%[PortalDesk%] WTS mage portals 50s: UC, TB, Dal") ~= nil, "advert yells your portals and price: " .. tostring(yell))
   check(not yell:find("Org,", 1, true), "advert skips the city you're in")
   check(not yell:lower():find("food") and not yell:lower():find("water"), "advert is portals only")
   check(#yell <= 255, "advert fits in one chat line")
@@ -627,7 +630,7 @@ do
   SlashCmdList.PORTALDESK("adtext Portals 40s, any city, whisper me")
   W.clock = W.clock + 60
   W.ns.Advertise()
-  check(W.said("YELL", "^Portals 40s, any city, whisper me$"), "custom advert text")
+  check(W.said("YELL", "^%[PortalDesk%] Portals 40s, any city, whisper me$"), "custom advert text")
 end
 
 do
@@ -898,7 +901,7 @@ do
   W.tick()
   eq(W.kicks[#W.kicks], "Hearth", "unpaid, left for a city with no open portal: removed")
   check(PortalDeskDB.blacklist.hearth == nil, "but not blacklisted, they never used a portal")
-  check(not W.said("WHISPER", "^You're in Undercity"), "and not told to come here, they were already here once")
+  check(not W.said("WHISPER", "^%[PortalDesk%] You're in Undercity"), "and not told to come here, they were already here once")
 
   W.roster = {}
   W.fire("GROUP_ROSTER_UPDATE")
@@ -908,7 +911,7 @@ do
   joined(W, "FromUC")
   W.tick()
   check(PortalDeskDB.blacklist.fromuc == nil, "joined from Undercity while a UC portal is open: never here, so not blacklisted")
-  check(W.said("WHISPER", "^You're in Undercity"), "they're told the portals are here")
+  check(W.said("WHISPER", "^%[PortalDesk%] You're in Undercity"), "they're told the portals are here")
 end
 
 do
@@ -923,7 +926,7 @@ do
   W.fire("CHAT_MSG_WHISPER", "tb port", "Grouped")
   W.fire("CHAT_MSG_SYSTEM", "Grouped is already in a group.")
   eq(customer("Grouped"), nil, "already in a group: taken off the list")
-  check(W.said("WHISPER", "^You're already in a group%. Leave it and whisper me again%.$"), "and told once what to do")
+  check(W.said("WHISPER", "^%[PortalDesk%] You're already in a group%. Leave it and whisper me again%.$"), "and told once what to do")
 
   W.fire("CHAT_MSG_WHISPER", "port to tb", "Asker")
   W.fire("PARTY_INVITE_REQUEST", "Asker")
@@ -1464,6 +1467,56 @@ do
   SlashCmdList.PORTALDESK("options")
   PortalDeskOptionsTab_general._scripts.OnClick(PortalDeskOptionsTab_general)
   eq(PortalDeskOptPrice:GetText(), "60s", "every time the page opens, its boxes are filled from your settings")
+end
+
+-- a bare "inv" whisper is asked about
+local function order(msg, whispered)
+  return ns.ReadOrder(msg, allNames, whispered, nil) or {}
+end
+for _, m in ipairs({ "inv", "inv pls", "invite", "can i get an inv?", "INV", "invite me please" }) do
+  check(order(m, true).ask, "bare invite whisper is asked about: " .. m)
+end
+for _, m in ipairs({ "invite to guild?", "inv for dungeon", "inv for water", "inv me to your raid", "ginv" }) do
+  check(not order(m, true).ask, "invite for something else is ignored: " .. m)
+end
+check(not order("inv", false).ask, "a bare inv in public chat is not for you")
+check(order("inv uc", true).portal, "inv with a city is a portal order")
+
+do
+  local W = fresh()
+  W.zone = "Orgrimmar"
+  W.fire("CHAT_MSG_WHISPER", "inv", "Here")
+  check(W.said("WHISPER", "^%[PortalDesk%] Where to%? I do UC, TB,"), "the question skips the city you're in")
+  W.zone = nil
+  W.fire("CHAT_MSG_WHISPER", "inv", "Shy")
+  eq(#W.invites, 0, "bare inv: not invited yet")
+  check(W.said("WHISPER", "^%[PortalDesk%] Where to%? I do Org, UC, TB, Dal, Legion Dal, 50s%. Whisper me the city%.$"),
+    "asked where to, with the cities and price")
+  local lines = W.ns.BoardLines(PortalDeskDB.customers)
+  eq(lines[1] and lines[1].asked, 2, "the board counts the people asked where to")
+  eq(PortalDeskRow1.name:GetText(), "|cff9d9d9d2 asked where to|r", "and says so")
+  check(PortalDeskRow1.tip ~= nil, "with a tooltip explaining it")
+  W.fire("CHAT_MSG_WHISPER", "inv pls", "Shy")
+  local asks = 0
+  for _, l in ipairs(W.log) do if l[1] == "WHISPER" and l[3] == "Shy" and l[2]:find("Where to") then asks = asks + 1 end end
+  eq(asks, 1, "asking again doesn't repeat the question")
+  W.fire("CHAT_MSG_WHISPER", "uc", "Shy")
+  eq(W.invites[1], "Shy", "answering with a city gets the invite")
+  eq(customer("Shy").dest, "undercity", "for that city")
+  check(W.said("WHISPER", "Invite sent%. Portal to Undercity, 50s, trade me%."), "and the usual invite whisper")
+  eq(customer("Shy").ask, "inv / uc", "both messages are kept for the tooltip")
+
+  W.fire("CHAT_MSG_WHISPER", "inv", "Silent")
+  W.clock = W.clock + 301
+  W.tick()
+  eq(customer("Silent"), nil, "someone who never answers is dropped after 5 minutes")
+  eq(PortalDeskDB.journal[#PortalDeskDB.journal].gone, "never said where to", "and the ledger says why")
+
+  SlashCmdList.PORTALDESK("adtext " .. string.rep("x", 300))
+  W.ns.Advertise()
+  local longest = 0
+  for _, l in ipairs(W.log) do if l[1] == "YELL" then longest = math.max(longest, #l[2]) end end
+  check(longest > 0 and longest <= 255, "a long custom advert plus the tag still fits one chat line")
 end
 
 do
